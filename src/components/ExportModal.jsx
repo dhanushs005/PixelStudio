@@ -104,7 +104,7 @@ function ExportModalContent({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ duration: 0.16 }}
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-[#27272A] bg-[#18181B] p-5 shadow-2xl"
+        className="relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#27272A] bg-[#18181B] p-4 sm:p-5 shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[#27272A] pb-3.5">
           <div className="flex items-center gap-2">

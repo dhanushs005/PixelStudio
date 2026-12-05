@@ -240,6 +240,10 @@ export function InteractiveLayers({
   onEndInteraction,
 }) {
   const invScale = 1 / Math.max(0.05, effectiveScale);
+  const isTouchLayout =
+    typeof window !== 'undefined' && window.innerWidth < 768;
+  const handleSize = (isTouchLayout ? 14 : 10) * invScale;
+  const rotateBtnSize = (isTouchLayout ? 24 : 20) * invScale;
 
   const handleMoveStart = (e, element) => {
     if (!interactive || editingTextId === element.id) return;
@@ -431,6 +435,7 @@ export function InteractiveLayers({
                 ? `rotate(${element.rotation}deg)`
                 : undefined,
               transformOrigin: 'center center',
+              touchAction: interactive ? 'none' : 'auto',
               cursor: interactive
                 ? isEditing
                   ? 'text'
@@ -484,10 +489,11 @@ export function InteractiveLayers({
                     style={{
                       left: '50%',
                       top: `${-26 * invScale}px`,
-                      width: `${20 * invScale}px`,
-                      height: `${20 * invScale}px`,
+                      width: `${rotateBtnSize}px`,
+                      height: `${rotateBtnSize}px`,
                       transform: 'translate(-50%, -50%)',
                       borderWidth: `${1.5 * invScale}px`,
+                      touchAction: 'none',
                     }}
                     className="pointer-events-auto absolute flex items-center justify-center rounded-full border-[#09090B] bg-[#8B5CF6] text-[#FAFAFA] shadow cursor-grab active:cursor-grabbing"
                   >
@@ -509,11 +515,12 @@ export function InteractiveLayers({
                       onPointerDown={(e) => handleResizeStart(e, element, h.id)}
                       style={{
                         ...h.style,
-                        width: `${10 * invScale}px`,
-                        height: `${10 * invScale}px`,
+                        width: `${handleSize}px`,
+                        height: `${handleSize}px`,
                         borderWidth: `${1.5 * invScale}px`,
                         transform: 'translate(-50%, -50%)',
                         cursor: h.cursor,
+                        touchAction: 'none',
                       }}
                       className="pointer-events-auto absolute rounded-xs border-[#8B5CF6] bg-[#FAFAFA] shadow"
                     />

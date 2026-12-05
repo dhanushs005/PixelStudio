@@ -42,7 +42,7 @@ export function StickersPanel({
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-5 md:grid-cols-3 gap-2">
           {filteredStickers.map((sticker) => (
             <button
               key={sticker.id}

@@ -18,6 +18,15 @@ export function App() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [helpMode, setHelpMode] = useState(null); // 'shortcuts' | 'about' | null
   const [isPanelOpenMobile, setIsPanelOpenMobile] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Crop workflow state
   const [cropAspectId, setCropAspectId] = useState('free');
@@ -41,17 +50,21 @@ export function App() {
         setCroppedAreaPixels(null);
       }
 
+      const wasSameTool = editor.activeTool === toolId;
       editor.selectTool(toolId);
 
-      // On mobile/tablet, open drawer automatically when selecting property-heavy tools
-      if (
-        typeof window !== 'undefined' &&
-        window.innerWidth < 1024 &&
-        toolId !== 'select' &&
-        toolId !== 'draw' &&
-        toolId !== 'crop'
-      ) {
-        setIsPanelOpenMobile(true);
+      // On mobile/tablet (< 1024px), open the compact bottom sheet or drawer for editing tools
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        if (window.innerWidth < 768) {
+          // On phones, bottom sheet stays non-blocking above toolbar so Crop/Draw/Filters/etc. are all 1-tap usable
+          if (toolId === 'select') {
+            setIsPanelOpenMobile((prev) => (wasSameTool ? !prev : false));
+          } else {
+            setIsPanelOpenMobile(!wasSameTool);
+          }
+        } else if (toolId !== 'select' && toolId !== 'draw' && toolId !== 'crop') {
+          setIsPanelOpenMobile(true);
+        }
       }
     },
     [editor, hasImage]
@@ -273,17 +286,21 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#09090B] text-[#FAFAFA]">
       <Toaster
-        position="bottom-right"
+        position={isMobileViewport ? 'top-center' : 'bottom-right'}
+        containerStyle={
+          isMobileViewport ? { top: 68, pointerEvents: 'none' } : undefined
+        }
         toastOptions={{
-          duration: 3000,
+          duration: 2400,
           style: {
             background: '#18181B',
             color: '#FAFAFA',
             border: '1px solid #27272A',
             fontSize: '12px',
             borderRadius: '12px',
+            pointerEvents: 'none',
           },
           success: {
             iconTheme: {
@@ -346,7 +363,7 @@ export function App() {
       />
 
       {!hasImage ? (
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden">
           <UploadScreen
             onFileSelect={editor.handleImageUpload}
             onSelectSample={editor.handleLoadSample}
@@ -354,14 +371,14 @@ export function App() {
           />
         </div>
       ) : (
-        <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
+        <div className="flex flex-1 min-h-0 flex-col md:flex-row overflow-hidden">
           <Toolbar
             activeTool={editor.activeTool}
             onSelectTool={handleSelectTool}
             disabled={!hasImage}
           />
 
-          <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
             <CanvasWorkspace
               doc={editor.doc}
               loadedImage={editor.loadedImage}
@@ -375,14 +392,23 @@ export function App() {
               showCheckerboard={editor.showCheckerboard}
               drawSettings={editor.drawSettings}
               cropState={cropState}
+              isPanelOpenMobile={isPanelOpenMobile}
+              onOpenMobilePanel={() => setIsPanelOpenMobile(true)}
               onFitScaleChange={editor.setFitScale}
               onPanChange={editor.setPanOffset}
               onZoomIn={editor.zoomIn}
               onZoomOut={editor.zoomOut}
+              onZoomFit={editor.zoomToFit}
               onSelectElement={handleSelectElementOnCanvas}
               onStartEditText={editor.setEditingTextId}
               onEndEditText={() => editor.setEditingTextId(null)}
               onUpdateElement={editor.updateElement}
+              onDuplicateSelected={() =>
+                editor.duplicateElement(editor.selectedElementId)
+              }
+              onDeleteSelected={() =>
+                editor.deleteElement(editor.selectedElementId)
+              }
               onBeginInteraction={editor.beginInteraction}
               onEndInteraction={editor.endInteraction}
               onAddStroke={editor.addStroke}

@@ -243,7 +243,7 @@ export function CropOverlay({
       )}
 
       {/* Quick floating Apply / Cancel actions */}
-      <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[#27272A] bg-[#18181B]/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+      <div className="absolute bottom-2.5 sm:bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[#27272A] bg-[#18181B]/95 px-3 py-1.5 sm:py-2 shadow-xl backdrop-blur-sm">
         <button
           type="button"
           disabled={isApplying}

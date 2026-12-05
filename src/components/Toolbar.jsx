@@ -27,7 +27,7 @@ export function Toolbar({ activeTool, onSelectTool, disabled = false }) {
   return (
     <aside
       aria-label="Editing tools"
-      className="order-last md:order-first flex md:flex-col shrink-0 items-center gap-1 md:gap-1 border-t md:border-t-0 md:border-r border-[#27272A] bg-[#111114] px-2 py-1.5 md:py-2.5 md:px-1.5 md:w-16 lg:w-[76px] overflow-x-auto md:overflow-visible"
+      className="order-last md:order-first flex md:flex-col shrink-0 items-center gap-1 border-t md:border-t-0 md:border-r border-[#27272A] bg-[#111114] px-2 py-1.5 md:py-2.5 md:px-1.5 md:w-16 lg:w-[76px] overflow-x-auto snap-x touch-pan-x no-scrollbar md:overflow-visible"
     >
       {EDITOR_TOOLS.map((tool) => (
         <ToolButton

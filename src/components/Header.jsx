@@ -417,7 +417,12 @@ export function Header({
                 {renderMenuItems(menus.file)}
                 <div className="my-1 border-t border-[#27272A]" />
                 <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                  Transform & View
+                  Edit
+                </div>
+                {renderMenuItems(menus.edit)}
+                <div className="my-1 border-t border-[#27272A]" />
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Transform &amp; View
                 </div>
                 {renderMenuItems(menus.view)}
                 <div className="my-1 border-t border-[#27272A]" />

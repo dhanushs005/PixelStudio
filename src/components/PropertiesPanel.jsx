@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, X } from 'lucide-react';
 import { AdjustmentsPanel } from '../features/adjustments/AdjustmentsPanel.jsx';
 import { ImageInfoPanel } from '../features/canvas/ImageInfoPanel.jsx';
 import { UploadPanel } from '../features/canvas/UploadPanel.jsx';
@@ -22,6 +22,13 @@ const TOOL_TITLES = {
   stickers: 'Stickers',
   draw: 'Freehand Draw',
 };
+
+function getViewportKind() {
+  if (typeof window === 'undefined') return 'desktop';
+  if (window.innerWidth >= 1024) return 'desktop';
+  if (window.innerWidth >= 768) return 'tablet';
+  return 'mobile';
+}
 
 export function PropertiesPanel({
   activeTool,
@@ -59,17 +66,12 @@ export function PropertiesPanel({
   onReorderElement,
   onClearStrokes,
 }) {
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(min-width: 1024px)').matches
-      : true
-  );
+  const [viewportKind, setViewportKind] = useState(getViewportKind);
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e) => setIsDesktop(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const updateKind = () => setViewportKind(getViewportKind());
+    window.addEventListener('resize', updateKind);
+    return () => window.removeEventListener('resize', updateKind);
   }, []);
 
   const effectiveView =
@@ -213,7 +215,7 @@ export function PropertiesPanel({
 
   const panelBody = (
     <div className="flex h-full flex-col bg-[#18181B]">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#27272A] px-4">
+      <div className="flex h-11 md:h-12 shrink-0 items-center justify-between border-b border-[#27272A] px-3.5 md:px-4">
         <div className="flex items-center gap-2 min-w-0">
           {activeTool === 'select' && selectedElement && (
             <button
@@ -226,12 +228,24 @@ export function PropertiesPanel({
               <ArrowLeft className="h-3.5 w-3.5" />
             </button>
           )}
-          <h2 className="truncate text-sm font-semibold text-[#FAFAFA]">
+          <h2 className="truncate text-xs sm:text-sm font-semibold text-[#FAFAFA]">
             {panelTitle}
           </h2>
         </div>
 
-        {!isDesktop && (
+        {viewportKind === 'mobile' && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close properties panel"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#27272A] bg-[#111114] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA]"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+            <span>Hide</span>
+          </button>
+        )}
+
+        {viewportKind === 'tablet' && (
           <button
             type="button"
             onClick={onCloseMobile}
@@ -243,7 +257,7 @@ export function PropertiesPanel({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-3.5 md:p-4">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${effectiveView}-${selectedElement?.id || 'none'}`}
@@ -259,42 +273,62 @@ export function PropertiesPanel({
     </div>
   );
 
-  return (
-    <>
-      {/* Desktop Static Right Panel */}
-      {isDesktop && (
-        <aside
-          aria-label="Properties panel"
-          className="w-[300px] shrink-0 border-l border-[#27272A] bg-[#18181B]"
-        >
-          {panelBody}
-        </aside>
-      )}
+  // Desktop (>= 1024px): Static right sidebar
+  if (viewportKind === 'desktop') {
+    return (
+      <aside
+        aria-label="Properties panel"
+        className="w-[300px] shrink-0 border-l border-[#27272A] bg-[#18181B]"
+      >
+        {panelBody}
+      </aside>
+    );
+  }
 
-      {/* Tablet / Mobile Slide-over Drawer */}
-      <AnimatePresence>
-        {!isDesktop && isOpenMobile && (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={onCloseMobile}
-              className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
-            />
-            <motion.aside
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-              aria-label="Mobile properties panel"
-              className="relative z-10 h-full w-[min(320px,88vw)] border-l border-[#27272A] bg-[#18181B] shadow-2xl"
-            >
-              {panelBody}
-            </motion.aside>
-          </div>
+  // Mobile (< 768px): Non-blocking in-flow bottom sheet so the live canvas stays visible above it
+  if (viewportKind === 'mobile') {
+    return (
+      <AnimatePresence initial={false}>
+        {isOpenMobile && (
+          <motion.section
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: '38dvh', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            aria-label="Mobile properties panel"
+            className="min-h-[210px] max-h-[340px] shrink-0 overflow-hidden border-t border-[#27272A] bg-[#18181B]"
+          >
+            {panelBody}
+          </motion.section>
         )}
       </AnimatePresence>
-    </>
+    );
+  }
+
+  // Tablet (768px - 1023px): Slide-over right drawer
+  return (
+    <AnimatePresence>
+      {isOpenMobile && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onCloseMobile}
+            className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+          />
+          <motion.aside
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+            aria-label="Mobile properties panel"
+            className="relative z-10 h-full w-[min(320px,88vw)] border-l border-[#27272A] bg-[#18181B] shadow-2xl"
+          >
+            {panelBody}
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

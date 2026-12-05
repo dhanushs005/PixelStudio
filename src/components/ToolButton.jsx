@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 export function ToolButton({
   icon: Icon,
   label,
@@ -6,10 +8,22 @@ export function ToolButton({
   disabled = false,
   onClick,
 }) {
+  const btnRef = useRef(null);
   const titleText = shortcut ? `${label} (${shortcut})` : label;
+
+  useEffect(() => {
+    if (active && btnRef.current && window.innerWidth < 768) {
+      btnRef.current.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [active]);
 
   return (
     <button
+      ref={btnRef}
       type="button"
       onClick={onClick}
       disabled={disabled}
@@ -17,14 +31,14 @@ export function ToolButton({
       aria-label={label}
       aria-pressed={active}
       data-testid={`tool-${label.toLowerCase()}`}
-      className={`group relative flex shrink-0 flex-col items-center justify-center rounded-xl transition-all duration-150 min-w-[54px] px-2 py-1.5 gap-0.5 md:min-w-0 md:w-14 md:h-[52px] md:px-0 md:py-0 md:gap-1 ${
+      className={`group relative flex shrink-0 snap-center flex-col items-center justify-center rounded-xl transition-all duration-150 min-w-[54px] h-12 px-2 gap-1 md:min-w-0 md:w-14 md:h-[52px] md:px-0 md:py-0 ${
         active
           ? 'bg-[#8B5CF6]/18 text-[#FAFAFA] ring-1 ring-[#8B5CF6]/70'
           : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#18181B]'
       } disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#A1A1AA]`}
     >
       <Icon
-        className={`transition-colors w-4 h-4 md:w-[18px] md:h-[18px] ${
+        className={`transition-colors w-[17px] h-[17px] md:w-[18px] md:h-[18px] ${
           active ? 'text-[#A78BFA]' : 'text-current group-hover:text-[#FAFAFA]'
         }`}
         strokeWidth={1.85}

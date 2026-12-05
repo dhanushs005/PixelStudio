@@ -19,7 +19,7 @@ export function FiltersPanel({ activeFilter, thumbnails, onSelectFilter }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 md:grid-cols-2 gap-2.5">
         {FILTER_PRESETS.map((preset) => {
           const isSelected = activeFilter === preset.id;
           const thumbSrc = thumbnails[preset.id];

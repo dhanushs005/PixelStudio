@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import {
+  Copy,
+  Maximize2,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import {
   drawSingleStroke,
   MAX_LIVE_CANVAS_DIMENSION,
@@ -23,14 +31,19 @@ export function CanvasWorkspace({
   showCheckerboard,
   drawSettings,
   cropState,
+  isPanelOpenMobile,
+  onOpenMobilePanel,
   onFitScaleChange,
   onPanChange,
   onZoomIn,
   onZoomOut,
+  onZoomFit,
   onSelectElement,
   onStartEditText,
   onEndEditText,
   onUpdateElement,
+  onDuplicateSelected,
+  onDeleteSelected,
   onBeginInteraction,
   onEndInteraction,
   onAddStroke,
@@ -286,18 +299,89 @@ export function CanvasWorkspace({
           onFileDrop(e.dataTransfer.files[0]);
         }
       }}
+      style={{ touchAction: isCropMode || isDrawMode ? 'none' : 'pan-x pan-y' }}
       className={`relative flex flex-1 items-center justify-center overflow-hidden workspace-grid-bg select-none ${
         spacePressed || (!isDrawMode && !isCropMode) ? 'cursor-grab active:cursor-grabbing' : ''
       }`}
     >
-      {/* Mobile subtle dimension + zoom badge */}
-      <div className="pointer-events-none absolute left-3 top-3 z-20 flex md:hidden items-center gap-2 rounded-lg border border-[#27272A] bg-[#18181B]/90 px-2.5 py-1 text-[10px] font-medium tabular-nums text-[#A1A1AA] backdrop-blur-sm">
-        <span className="text-[#FAFAFA]">
-          {currentDimensions.width}×{currentDimensions.height}
-        </span>
-        <span>•</span>
-        <span>{zoomPercent}%</span>
-      </div>
+      {/* Mobile floating zoom + quick actions bar (thumb-reachable at bottom of workspace) */}
+      {!isCropMode && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute inset-x-2.5 bottom-2.5 z-20 flex md:hidden items-center justify-between gap-2 pointer-events-none"
+        >
+          <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-[#27272A] bg-[#18181B]/90 px-2 py-1 text-[10px] font-medium tabular-nums text-[#A1A1AA] backdrop-blur-sm">
+            <span className="text-[#FAFAFA] mr-1">
+              {currentDimensions.width}×{currentDimensions.height}
+            </span>
+            <button
+              type="button"
+              onClick={onZoomOut}
+              aria-label="Mobile zoom out"
+              className="rounded p-1 text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA]"
+            >
+              <ZoomOut className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={onZoomFit}
+              title="Fit to screen"
+              className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[#FAFAFA] hover:bg-[#27272A]"
+            >
+              <Maximize2 className="h-2.5 w-2.5 text-[#A78BFA]" />
+              <span>{zoomPercent}%</span>
+            </button>
+            <button
+              type="button"
+              onClick={onZoomIn}
+              aria-label="Mobile zoom in"
+              className="rounded p-1 text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA]"
+            >
+              <ZoomIn className="h-3 w-3" />
+            </button>
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-1">
+            {selectedElementId && !isDrawMode && (
+              <div className="flex items-center gap-0.5 rounded-xl border border-[#27272A] bg-[#18181B]/90 p-0.5 backdrop-blur-sm">
+                <button
+                  type="button"
+                  onClick={onDuplicateSelected}
+                  aria-label="Duplicate selected layer"
+                  className="rounded-lg p-1.5 text-[#FAFAFA] hover:bg-[#27272A]"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onDeleteSelected}
+                  aria-label="Delete selected layer"
+                  className="rounded-lg p-1.5 text-red-400 hover:bg-[#27272A]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {!isPanelOpenMobile && (
+              <button
+                type="button"
+                onClick={onOpenMobilePanel}
+                className="flex items-center gap-1.5 rounded-xl border border-[#8B5CF6]/60 bg-[#18181B]/95 px-2.5 py-1.5 text-[11px] font-medium text-[#FAFAFA] shadow-lg backdrop-blur-sm hover:bg-[#27272A]"
+              >
+                <SlidersHorizontal className="h-3 w-3 text-[#A78BFA]" />
+                <span>
+                  {isDrawMode
+                    ? 'Brush'
+                    : selectedElementId
+                      ? 'Edit Layer'
+                      : 'Options'}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {isCropMode ? (
         <CropOverlay
